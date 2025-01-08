@@ -1,0 +1,39 @@
+Package: soccerstan
+Title: Bayesian model adjustment applied to soccer
+Version: 1.0.0
+Authors@R: c( 
+    person("Gabriel", "Silva", , "gmoreira.silva2005@gmail.com", role = c("aut")),
+    person("Arthur", "Gontijo", , "arthur.silveira2004@gmail.com", role = c("aut")),
+    person("Cristiano", "Santos", , "ccsgaus@ufmg.br", role = c("cre")))
+Description: Bayesian model adjustment applied to soccer involves using statistical techniques to make predictions or analyze various aspects of the game, such as match outcomes.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2.9000
+Biarch: true
+Depends: 
+    R (>= 3.4.0)
+Imports: 
+    dplyr,
+    ggplot2,
+    grid,
+    gridExtra,
+    methods,
+    posterior,
+    Rcpp (>= 0.12.0),
+    RcppParallel (>= 5.0.1),
+    rlang,
+    rstan (>= 2.18.1),
+    rstantools (>= 2.4.0),
+    scales,
+    stringr,
+    tidyr
+LinkingTo: 
+    BH (>= 1.66.0),
+    Rcpp (>= 0.12.0),
+    RcppEigen (>= 0.3.3.3.0),
+    RcppParallel (>= 5.0.1),
+    rstan (>= 2.18.1),
+    StanHeaders (>= 2.18.0)
+SystemRequirements: GNU make
+LazyData: true
