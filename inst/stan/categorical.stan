@@ -70,7 +70,8 @@ model{
   }else {
     if(Model == 1) {
       for(g in 1:G) {
-        R[g] ~ ordered_logistic(-X[g] * beta - level[h[g]] + level[a[g]], c);
+        vector[p] Xt = to_vector(X[g,]);
+        R[g] ~ ordered_logistic(-dot_product(beta , Xt) - level[h[g]] + level[a[g]], c);
       }
     }else if(Model == 2) {
       vector[3] theta;
@@ -79,7 +80,7 @@ model{
         eta = X[g] * beta + level[h[g]] - level[a[g]];
         theta[1] = Phi(eta + c[1]);
         theta[2] = Phi(eta + c[2]) - Phi(eta + c[1]);
-        theta[3] = Phi(eta + c[2]);
+        theta[3] = 1 - Phi(eta + c[2]);
         R[g] ~ categorical(theta);
       }
     }else if(Model == 3) {

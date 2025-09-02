@@ -525,31 +525,80 @@ Continuation_ratio <- function(fit, formula = ~1, new_data, home_index, away_ind
 #' categorical prediction for future games
 #'
 #' @description
-#' Use logistic functions and an adjusted model to make categorical predictions of future games.
+#' Make categorical predictions of future games. You can see the models assumptions and formula typing \code{?fit_ordinal} in the console
 #'
-#' @param Model selects which method will be used to make the prediction:
+#' @param model Selects which method will be used to make the prediction:
 #' - `"Cumulative Logit"`
 #' - `"Cumulative Probit"`
 #' - `"Adjacents Categories Logit"`
 #' - `"Continuation Ratio Logit"`
-#' - use the same method used in the model fitting
-#' @param fit object 'stanfit'
-#' @param formula use the same formula used to fit the model, but without the response variable
-#' @param new_data the data frame with the variables specified in the formula
-#' @param home_index the name of the column that indicates the indices of the home teams
-#' @param away_index the name of the column that indicates the indices of the away teams
+#' - Use the same method used in the model fitting
+#' @param fit Object 'stanfit'
+#' @param formula Use the same formula used to fit the model, but without the response variable
+#' @param new_data The data frame with the variables specified in the formula
+#' @param home_index The name of the column that indicates the indices of the home teams
+#' @param away_index The name of the column that indicates the indices of the away teams
 #'
-#' @return a list that contains, A data frame composed of the original data and a column 'R' with the categorical results,
-#' where 1 indicates a home team victory, 2 indicates a draw, and 3 indicates an away team victory. And a data frame with the absolute frequency of each result
+#' @return A list that contains, A data frame composed of the original data and a column 'R' with the categorical results,
+#' where 1 indicates a home team victory, 2 indicates a draw, and 3 indicates an away team victory. And a data frame with the absolute frequency of each result.
+#'
+#' @examples
+#' \dontrun{
+#'   data("BrazilianSoccer2021")
+#'
+#'   format_data <- count_to_ordinal_match(data = BrazilianSoccer2021,
+#'   home_gols = "home_team_goals",
+#'   away_gols = "away_team_goals" )
+#'
+#'   train <- subset(format_data, round <= 37)
+#'   test <- subset(format_data, round == 38)
+#'
+#'   hyperparameters <- list(location_hyp = 0,
+#'   scale_hyp = 2.5,
+#'   mu_c1_hyp = 0,
+#'   sigma_c1_hyp = 5,
+#'   mu_c2_hyp = 1,
+#'   sigma_c2_hyp = 5,
+#'   mu_beta_hyp = 0,
+#'   sigma_beta_hyp = 10)
+#'
+#'   model_fit <- fit_ordinal(model = "Cumulative Logit",
+#'   formula = R ~ 1, data = train, home = "home_team", away = "away_team",
+#'   hyperparameters = hyperparameters)
+#'
+#'   fit <- model_fit$fit
+#'   dict <- as.data.frame(model_fit$index_dict)
+#'
+#'   test <- test[,-11]
+#'
+#'   #you need to load dplyr
+#'
+#'   test <- test |>
+#'   left_join(dict, by = c("home_team" = "Teams")) |>
+#'   rename(home_team_index = Index) |>
+#'   left_join(dict, by = c("away_team" = "Teams")) |>
+#'   rename(away_team_index = Index) |>
+#'   mutate(
+#'     home_team_index = as.numeric(home_team_index),
+#'     away_team_index = as.numeric(away_team_index)
+#'   )
+#'
+#'   pred <- predict_ordinal(model = "cumulative logit",
+#'   fit = fit,
+#'   formula = ~ 1,
+#'   new_data = test,
+#'   home_index = "home_team_index",
+#'   away_index = "away_team_index")}
+#'
 #' @export
-predict_ordinal_soccer <- function(Model = c("Cumulative Logit", "Cumulative Probit", "Adjacents Categories Logit", "Continuation Ratio Logit"), fit, formula = ~1, new_data, home_index, away_index) {
-  Model_lw <- stringr::str_to_lower(Model)
+predict_ordinal <- function(model = c("Cumulative Logit", "Cumulative Probit", "Adjacents Categories Logit", "Continuation Ratio Logit"), fit, formula = ~1, new_data, home_index, away_index) {
+  Model_lw <- stringr::str_to_lower(model)
   models <- c("cumulative logit", "cumulative probit", "adjacents categories logit", "continuation ratio logit")
   index_model <- match(Model_lw, models)
   if (is.na(index_model)) {
     stop(paste(
       "Error: model not found.\n",
-      "It looks like the model'", Model, "' doesnt exist. Please check the name and try again.\n"
+      "It looks like the model'", model, "' doesnt exist. Please check the name and try again.\n"
     ))
   }
 
@@ -594,7 +643,7 @@ Poisson <- function(fit, formula_home = ~1, formula_away = ~1, new_data, home_in
   n_samples <- nrow(b0)
 
   L <- (50 - (ic/2))/100
-  U <- (50 - (ic/2))/100
+  U <- 1 - L
 
   P_home <- update(formula_home, ~ . - 1)
   P_away <- update(formula_away, ~ . - 1)
@@ -762,7 +811,7 @@ negbinom <- function(fit, formula_home = ~1, formula_away = ~1, new_data, home_i
   n_samples <- nrow(b0)
 
   L <- (50 - (ic/2))/100
-  U <- (50 - (ic/2))/100
+  U <- 1 - L
 
   P_home <- update(formula_home, ~ . - 1)
   P_away <- update(formula_away, ~ . - 1)
@@ -929,7 +978,7 @@ ZIP <- function(fit, formula_home = ~1, formula_away = ~1, new_data, home_index,
   n_samples <- nrow(b0)
 
   L <- (50 - (ic/2))/100
-  U <- (50 - (ic/2))/100
+  U <- 1 - L
 
   P_home <- update(formula_home, ~ . - 1)
   P_away <- update(formula_away, ~ . - 1)
@@ -1036,6 +1085,9 @@ ZIP <- function(fit, formula_home = ~1, formula_away = ~1, new_data, home_index,
       moda_1 <- as.numeric(names(freq_1)[freq_1 == max(freq_1)])
       y1_mode[g] <- moda_1
 
+      y1_ic_lower[g] <- quantile(y1_new, L)
+      y1_ic_upper[g] <- quantile(y1_new, U)
+
       y2_mean[g] <- mean(y2_new)
       y2_median[g] <- median(y2_new)
 
@@ -1075,34 +1127,88 @@ ZIP <- function(fit, formula_home = ~1, formula_away = ~1, new_data, home_index,
 #' count prediction for future games
 #'
 #' @description
-#' uses discrete distributions and the fitted model to make game score predictions
+#' Uses discrete distributions and the fitted model to make game score predictions
 #'
 #'
-#' @param Model selects which method will be used to make the prediction:
+#' @param model Selects which method will be used to make the prediction:
 #' - `"Poisson"`
 #' - `"Negative Binomial"`
 #' - `"Zero Inflated Poisson"`
-#' - use the same method used in the model fitting
-#' @param fit object 'stanfit'
-#' @param formula_home use the same formula_home used to fit the model, but without the response variable
-#' @param formula_away use the same formula_away used to fit the model, but without the response variable
-#' @param new_data the data frame with the variables specified in the formulas
-#' @param home_index the name of the column that indicates the indices of the home teams
-#' @param away_index the name of the column that indicates the indices of the away teams
-#' @param ic Credible interval(%)
+#' - Use the same method used in the model fitting
+#' @param fit Object 'stanfit'
+#' @param formula_home Use the same formula_home used to fit the model, but without the response variable
+#' @param formula_away Use the same formula_away used to fit the model, but without the response variable
+#' @param new_data The data frame with the variables specified in the formulas
+#' @param home_index The name of the column that indicates the indices of the home teams
+#' @param away_index The name of the column that indicates the indices of the away teams
+#' @param ic Credible level of th interval
 #'
-#' @return a list containing the new_data with the centrality measures for the estimated goals and a matrix with the absolute frequency of the categorized results
+#' @return A list containing the new_data with the centrality measures for the estimated goals and a matrix with the absolute frequency of the categorized results
+#'
+#' @examples
+#' \dontrun{
+#'   data("BrazilianSoccer2021")
+#'
+#'   train <- subset(BrazilianSoccer2021, round <= 37)
+#'   test <- subset(BrazilianSoccer2021, round == 38)
+#'
+#'   hyperparameters <- list(b0_mu_hyp = 0,
+#'   b0_sigma_hyp = 10,
+#'   home_mu_hyp = 0,
+#'   home_sigma_hyp = 10,
+#'   sd_att_location_hyp = 0,
+#'   sd_att_scale_hyp = 5,
+#'   sd_def_location_hyp = 0,
+#'   sd_def_scale_hyp = 5,
+#'   beta_h_mu_hyp = 0,
+#'   beta_h_sigma_hyp = 10,
+#'   beta_a_mu_hyp = 0,
+#'   beta_a_sigma_hyp = 10,
+#'   p_zero_h_alpha_hyp = 2,
+#'   p_zero_h_beta_hyp = 2,
+#'   p_zero_a_alpha_hyp = 2,
+#'   p_zero_a_beta_hyp = 2)
+#'
+#'   model_fit <- fit_counting(model = "Zero inflated Poisson",
+#'   formula_home = home_team_goals ~ 1,
+#'   formula_away = away_team_goals ~ 1,
+#'   data = train,
+#'   home = "home_team",
+#'   away = "away_team",
+#'   hyperparameters = hyperparameters)
+#'
+#'   fit <- model_fit$fit
+#'   dict <- as.data.frame(model_fit$index_dict)
+#'
+#'   test <- test |>
+#'   left_join(dict, by = c("home_team" = "Teams")) |>
+#'   rename(home_team_index = Index) |>
+#'   left_join(dict, by = c("away_team" = "Teams")) |>
+#'   rename(away_team_index = Index) |>
+#'   mutate(
+#'     home_team_index = as.numeric(home_team_index),
+#'     away_team_index = as.numeric(away_team_index)
+#'   )
+#'
+#'   pred <- predict_counting(model = "Zero inflated poisson",
+#'   fit = fit,
+#'   formula_home = ~ 1,
+#'   formula_away = ~ 1,
+#'   new_data = test,
+#'   home_index = "home_team_index",
+#'   away_index = "away_team_index",
+#'   ic = 95)}
+#'
 #' @export
 #' @importFrom stats median
-#' @importFrom stringr str_to_lower
-predict_counting_soccer <- function(Model = c("Poisson", "Negative Binomial", "Zero Inflated Poisson"), fit, formula_home = ~1, formula_away = ~1, new_data, home_index, away_index, ic = 95) {
-  Model_lw <- stringr::str_to_lower(Model)
+predict_counting <- function(model = c("Poisson", "Negative Binomial", "Zero Inflated Poisson"), fit, formula_home = ~1, formula_away = ~1, new_data, home_index, away_index, ic = 95) {
+  Model_lw <- stringr::str_to_lower(model)
   models <- c("poisson", "negative binomial", "zero inflated poisson")
   index_model <- match(Model_lw, models)
   if (is.na(index_model)) {
     stop(paste(
       "Error: model not found.\n",
-      "It looks like the model'", Model, "' doesnt exist. Please check the name and try again.\n"
+      "It looks like the model'", model, "' doesnt exist. Please check the name and try again.\n"
     ))
   }
 

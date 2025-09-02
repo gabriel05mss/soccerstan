@@ -2,20 +2,73 @@
 % Please edit documentation in R/plot.R
 \name{OutcomeChart}
 \alias{OutcomeChart}
-\title{graph of the count.df}
+\title{Analysis of the proportion of each category}
 \usage{
-OutcomeChart(Data, n_row = 3, color = c("#c42727", "#8d8b8b", "#39c136"))
+OutcomeChart(data, n_row = 3, color = c("#c42727", "#8d8b8b", "#39c136"))
 }
 \arguments{
-\item{Data}{count.df which was returned by the predict functions}
+\item{data}{Dataframe "FreqByCategory" was returned by the predicts functions}
 
-\item{n_row}{number of columns that will be shown in the graph}
+\item{n_row}{Number of columns that will be shown in the graph}
 
-\item{color}{vector of colors that indicate c("Home Team Victory", "Tie", "Home Team Defeat")}
+\item{color}{Vector of colors that indicate c("Home Team Victory", "Tie", "Home Team Defeat")}
 }
 \value{
-A GGplot plot
+A barplot showing the percentage of each categorical outcome.
 }
 \description{
-graph of the count.df
+The proportion of results categorized a posteriori.
+}
+\examples{
+\dontrun{
+  data("BrazilianSoccer2021")
+
+  format_data <- count_to_ordinal_match(data = BrazilianSoccer2021,
+  home_gols = "home_team_goals",
+  away_gols = "away_team_goals" )
+
+  train <- subset(format_data, round <= 37)
+  test <- subset(format_data, round == 38)
+
+  hyperparameters <- list(location_hyp = 0,
+  scale_hyp = 2.5,
+  mu_c1_hyp = 0,
+  sigma_c1_hyp = 5,
+  mu_c2_hyp = 1,
+  sigma_c2_hyp = 5,
+  mu_beta_hyp = 0,
+  sigma_beta_hyp = 10)
+
+  model_fit <- fit_ordinal(model = "Cumulative Logit",
+  formula = R ~ 1, data = train, home = "home_team", away = "away_team",
+  hyperparameters = hyperparameters)
+
+  fit <- model_fit$fit
+  dict <- as.data.frame(model_fit$index_dict)
+
+  test <- test[,-11]
+
+  #you need to load dplyr
+
+  test <- test \%>\%
+  left_join(dict, by = c("home_team" = "Teams")) \%>\%
+  rename(home_team_index = Index) \%>\%
+  left_join(dict, by = c("away_team" = "Teams")) \%>\%
+  rename(away_team_index = Index) \%>\%
+  mutate(
+    home_team_index = as.numeric(home_team_index),
+    away_team_index = as.numeric(away_team_index)
+  )
+
+  pred <- predict_ordinal(model = "cumulative logit",
+  fit = fit,
+  formula = ~ 1,
+  new_data = test,
+  home_index = "home_team_index",
+  away_index = "away_team_index")
+
+   outcome_data <- pred$FreqByCategory
+
+   OutcomeChart(data = outcome_data, n_row = 2)}
+
 }

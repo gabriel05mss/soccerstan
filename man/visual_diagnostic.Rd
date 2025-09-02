@@ -7,13 +7,49 @@
 visual_diagnostic(fit, params)
 }
 \arguments{
-\item{fit}{A footstanfit object.}
+\item{fit}{Model fit}
 
 \item{params}{A character vector with the desired parameters to be ploted}
 }
 \value{
-A GGplot plot
+Grid of graphs to check the quality of the model fit.
 }
 \description{
-Plot diagnostic graphics for the MCMC chains
+A collection of graphs to check the quality of the model fit.
+}
+\examples{
+\dontrun{
+  data("BrazilianSoccer2021")
+
+  train <- subset(BrazilianSoccer2021, round <= 37)
+
+  hyperparameters <- list(b0_mu_hyp = 0,
+  b0_sigma_hyp = 10,
+  home_mu_hyp = 0,
+  home_sigma_hyp = 10,
+  sd_att_location_hyp = 0,
+  sd_att_scale_hyp = 5,
+  sd_def_location_hyp = 0,
+  sd_def_scale_hyp = 5,
+  beta_h_mu_hyp = 0,
+  beta_h_sigma_hyp = 10,
+  beta_a_mu_hyp = 0,
+  beta_a_sigma_hyp = 10,
+  p_zero_h_alpha_hyp = 2,
+  p_zero_h_beta_hyp = 2,
+  p_zero_a_alpha_hyp = 2,
+  p_zero_a_beta_hyp = 2)
+
+  model_fit <- fit_counting(model = "Zero inflated Poisson",
+  formula_home = home_team_goals ~ 1,
+  formula_away = away_team_goals ~ 1,
+  data = train,
+  home = "home_team",
+  away = "away_team",
+  hyperparameters = hyperparameters)
+
+  fit <- model_fit$fit
+
+  visual_diagnostic(fit = fit, params = c("att[1]","def[1]"))}
+
 }

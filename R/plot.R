@@ -1,9 +1,47 @@
 utils::globalVariables(c("home", "away", "game_name", "Variable"))
 #' Plot diagnostic graphics for the MCMC chains
+#'@description
+#'A collection of graphs to check the quality of the model fit.
 #'
-#' @param fit A footstanfit object.
+#' @param fit Model fit
 #' @param params A character vector with the desired parameters to be ploted
-#' @return A GGplot plot
+#'
+#' @return Grid of graphs to check the quality of the model fit.
+#' @examples
+#' \dontrun{
+#'   data("BrazilianSoccer2021")
+#'
+#'   train <- subset(BrazilianSoccer2021, round <= 37)
+#'
+#'   hyperparameters <- list(b0_mu_hyp = 0,
+#'   b0_sigma_hyp = 10,
+#'   home_mu_hyp = 0,
+#'   home_sigma_hyp = 10,
+#'   sd_att_location_hyp = 0,
+#'   sd_att_scale_hyp = 5,
+#'   sd_def_location_hyp = 0,
+#'   sd_def_scale_hyp = 5,
+#'   beta_h_mu_hyp = 0,
+#'   beta_h_sigma_hyp = 10,
+#'   beta_a_mu_hyp = 0,
+#'   beta_a_sigma_hyp = 10,
+#'   p_zero_h_alpha_hyp = 2,
+#'   p_zero_h_beta_hyp = 2,
+#'   p_zero_a_alpha_hyp = 2,
+#'   p_zero_a_beta_hyp = 2)
+#'
+#'   model_fit <- fit_counting(model = "Zero inflated Poisson",
+#'   formula_home = home_team_goals ~ 1,
+#'   formula_away = away_team_goals ~ 1,
+#'   data = train,
+#'   home = "home_team",
+#'   away = "away_team",
+#'   hyperparameters = hyperparameters)
+#'
+#'   fit <- model_fit$fit
+#'
+#'   visual_diagnostic(fit = fit, params = c("att[1]","def[1]"))}
+#'
 #' @importFrom grid textGrob gpar
 #' @export
 visual_diagnostic <- function(fit, params) {
@@ -35,13 +73,7 @@ visual_diagnostic <- function(fit, params) {
   }
 }
 
-#' Plot ergotic mean of a param
-#'
-#' @param fit A footstanfit object.
-#' @param param Desired param to be graphed out
-#'
-#' @return A GGplot plot
-#' @export
+
 ergotic_plot <- function(fit, param) {
   draws <- posterior::as_draws(fit)
   param_data <- data.frame(posterior::subset_draws(draws, variable = param))
@@ -62,8 +94,8 @@ ergotic_plot <- function(fit, param) {
   plot_list <- list()
 
   plot_list <- lapply(1:(ncol(param_data) - 1), function(i) {
-    chain <- paste0("chain ", i)
-    ggplot2::ggplot(param_data, ggplot2::aes(x = index, y = rlang::.data[[chain]])) +
+    chain <- colnames(param_data)[i]
+    ggplot2::ggplot(param_data, ggplot2::aes(x = index, y = !!dplyr::sym(chain))) +
       ggplot2::geom_line(color = "#689ab3") +
       ggplot2::labs(title = paste0("Ergotic mean plot for ", chain), x = "", y = "") +
       ggplot2::theme_minimal() +
@@ -77,13 +109,8 @@ ergotic_plot <- function(fit, param) {
   return(plot_list)
 }
 
-#' Plot the draws for each chain
-#'
-#' @param fit A footstanfit object.
-#' @param param Desired param to be graphed out
-#'
-#' @return A GGplot plot
-#' @export
+
+
 trace_plot <- function(fit, param) {
   draws <- posterior::as_draws(fit)
   param_data <- data.frame(posterior::subset_draws(draws, variable = param))
@@ -96,8 +123,8 @@ trace_plot <- function(fit, param) {
   plot_list <- list()
 
   plot_list <- lapply(1:(ncol(param_data) - 1), function(i) {
-    chain <- paste0("chain ", i)
-    ggplot2::ggplot(param_data, ggplot2::aes(x = index, y = rlang::.data[[chain]])) +
+    chain <- colnames(param_data)[i]
+    ggplot2::ggplot(param_data, ggplot2::aes(x = index, y = !!dplyr::sym(chain))) +
       ggplot2::geom_line(color = "#689ab3") +
       ggplot2::labs(title = paste0("Traceplot for ", chain), x = "", y = "") +
       ggplot2::theme_minimal() +
@@ -112,13 +139,8 @@ trace_plot <- function(fit, param) {
 }
 
 
-#' Plot the distribution of the draws for each chain
-#'
-#' @param fit A footstanfit object.
-#' @param param Desired param to be graphed out
-#'
-#' @return A GGplot plot
-#' @export
+
+
 dens_plot <- function(fit, param) {
   draws <- posterior::as_draws(fit)
   param_data <- data.frame(posterior::subset_draws(draws, variable = param))
@@ -129,8 +151,8 @@ dens_plot <- function(fit, param) {
   plot_list <- list()
 
   plot_list <- lapply(1:(ncol(param_data)), function(i) {
-    chain <- paste0("chain ", i)
-    ggplot2::ggplot(param_data, ggplot2::aes(x = rlang::.data[[chain]])) +
+    chain <- colnames(param_data)[i]
+    ggplot2::ggplot(param_data, ggplot2::aes(x = !!dplyr::sym(chain))) +
       ggplot2::geom_density(fill = "#689ab3", alpha = 0.7) +
       ggplot2::labs(title = paste0("Density plot for ", chain), x = "", y = "") +
       ggplot2::theme_minimal() +
@@ -145,13 +167,8 @@ dens_plot <- function(fit, param) {
 }
 
 
-#' Plot the autocorrelation for each chain
-#'
-#' @param fit A footstanfit object.
-#' @param param Desired param to be graphed out
-#'
-#' @return A GGplot plot
-#' @export
+
+
 acf_plot <- function(fit, param) {
   draws <- posterior::as_draws(fit)
   param_data <- data.frame(posterior::subset_draws(draws, variable = param))
@@ -185,16 +202,70 @@ acf_plot <- function(fit, param) {
   return(plot_list)
 }
 
-#' graph of the count.df
+#' Analysis of the proportion of each category
+#'@description
+#'The proportion of results categorized a posteriori.
 #'
-#' @param Data count.df which was returned by the predict functions
-#' @param n_row number of columns that will be shown in the graph
-#' @param color vector of colors that indicate c("Home Team Victory", "Tie", "Home Team Defeat")
+#' @param data Dataframe "FreqByCategory" was returned by the predicts functions
+#' @param n_row Number of columns that will be shown in the graph
+#' @param color Vector of colors that indicate c("Home Team Victory", "Tie", "Home Team Defeat")
 #'
-#' @return A GGplot plot
+#' @return A barplot showing the percentage of each categorical outcome.
+#' @examples
+#' \dontrun{
+#'   data("BrazilianSoccer2021")
+#'
+#'   format_data <- count_to_ordinal_match(data = BrazilianSoccer2021,
+#'   home_gols = "home_team_goals",
+#'   away_gols = "away_team_goals" )
+#'
+#'   train <- subset(format_data, round <= 37)
+#'   test <- subset(format_data, round == 38)
+#'
+#'   hyperparameters <- list(location_hyp = 0,
+#'   scale_hyp = 2.5,
+#'   mu_c1_hyp = 0,
+#'   sigma_c1_hyp = 5,
+#'   mu_c2_hyp = 1,
+#'   sigma_c2_hyp = 5,
+#'   mu_beta_hyp = 0,
+#'   sigma_beta_hyp = 10)
+#'
+#'   model_fit <- fit_ordinal(model = "Cumulative Logit",
+#'   formula = R ~ 1, data = train, home = "home_team", away = "away_team",
+#'   hyperparameters = hyperparameters)
+#'
+#'   fit <- model_fit$fit
+#'   dict <- as.data.frame(model_fit$index_dict)
+#'
+#'   test <- test[,-11]
+#'
+#'   #you need to load dplyr
+#'
+#'   test <- test %>%
+#'   left_join(dict, by = c("home_team" = "Teams")) %>%
+#'   rename(home_team_index = Index) %>%
+#'   left_join(dict, by = c("away_team" = "Teams")) %>%
+#'   rename(away_team_index = Index) %>%
+#'   mutate(
+#'     home_team_index = as.numeric(home_team_index),
+#'     away_team_index = as.numeric(away_team_index)
+#'   )
+#'
+#'   pred <- predict_ordinal(model = "cumulative logit",
+#'   fit = fit,
+#'   formula = ~ 1,
+#'   new_data = test,
+#'   home_index = "home_team_index",
+#'   away_index = "away_team_index")
+#'
+#'    outcome_data <- pred$FreqByCategory
+#'
+#'    OutcomeChart(data = outcome_data, n_row = 2)}
+#'
 #' @export
-OutcomeChart <- function(Data, n_row = 3, color = c("#c42727", "#8d8b8b", "#39c136")) {
-  Data <- dplyr::mutate(Data, game_name = paste("Game", 1:nrow(Data)))
+OutcomeChart <- function(data, n_row = 3, color = c("#c42727", "#8d8b8b", "#39c136")) {
+  Data <- dplyr::mutate(data, game_name = paste("Game", 1:nrow(data)))
   sequence <- seq(from = 1, to = nrow(Data), by = n_row)
   sequence <- c(sequence, nrow(Data) + 1)
   plots <- list()
@@ -206,7 +277,7 @@ OutcomeChart <- function(Data, n_row = 3, color = c("#c42727", "#8d8b8b", "#39c1
     data_long <- cbind(data_long, Proportion = Proportion)
     data_long <- dplyr::ungroup(data_long)
 
-    p <- ggplot2::ggplot(data_long, ggplot2::aes(x = rlang::.data$game_name, y = rlang::.data$Proportion, fill = factor(rlang::.data$Variable))) +
+    p <- ggplot2::ggplot(data_long, ggplot2::aes(x = game_name, y = Proportion, fill = factor(Variable))) +
       ggplot2::geom_bar(stat = "identity", position = "stack") +
       ggplot2::geom_text(ggplot2::aes(label = scales::percent(Proportion)),
                          position = ggplot2::position_stack(vjust = 0.5), color = "black"
